@@ -404,6 +404,7 @@ services:
       - RTD_DOCKER_COMPOSE=1
       - RTD_BROKER_URL=redis://:redispassword@cache:6379/0
       - RTD_BUILDS_QUEUE=build:isolated
+      - RTD_BUILDS_MEMORY_LIMIT=4g
       - RTD_BUILDER_REF=main
       # What the worker passes to ``docker run -v <source>:<target>`` for the
       # docroot. In prod both are just ``/home/docs/checkouts`` on the
