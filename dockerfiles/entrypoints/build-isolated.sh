@@ -12,7 +12,7 @@ set -euo pipefail
 : "${RTD_BROKER_URL:?RTD_BROKER_URL must be set (e.g. redis://cache:6379/0)}"
 
 # Optional variables with defaults
-: "${RTD_BUILDS_QUEUE:=build:isolated}"
+: "${RTD_BUILD_QUEUE:=build:isolated}"
 : "${RTD_BUILDER_REF:=main}"
 
 SRC="/usr/src/builder/checkouts/readthedocs-builder"
@@ -53,10 +53,10 @@ UV_PROJECT_ENVIRONMENT="$VENV" \
 # 3. Replace this process with the Celery worker. PYTHONPATH points at
 #    the worker/ project dir so ``--app=worker.celery`` resolves from the
 #    live source.
-echo "Starting Celery worker on queue '$RTD_BUILDS_QUEUE' ..."
+echo "Starting Celery worker on queue '$RTD_BUILD_QUEUE' ..."
 export PYTHONPATH="$SRC/worker"
 
-CMD="$VENV/bin/celery --quiet --app=worker.celery worker --loglevel=INFO --concurrency=1 --max-tasks-per-child=1 --without-mingle --without-gossip --without-heartbeat --queues=${RTD_BUILDS_QUEUE}"
+CMD="$VENV/bin/celery --quiet --app=worker.celery worker --loglevel=INFO --concurrency=1 --max-tasks-per-child=1 --without-mingle --without-gossip --without-heartbeat --queues=${RTD_BUILD_QUEUE}"
 if [ -n "${DOCKER_NO_RELOAD}" ]; then
   echo "Running process with no reload"
   exec $CMD
