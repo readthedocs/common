@@ -86,6 +86,14 @@ The pull request description says what a change does; this file says why, and wh
 - A change that undoes an entry under "Decisions" waits for the person who made it.
   Ask them; don't decide for them.
 
+## Subagents
+
+The `coder`, `tester`, `reviewer` and `docs` subagents in `.claude/agents/` come from `common/agents/`; edit them there.
+
+- Delegate in this order: coder, tester, reviewer, then docs if users see the change.
+- Subagents don't talk to each other. Pass the tester's failures or the reviewer's problems back to the coder yourself.
+- Stop after three rounds between coder and reviewer, and ask the person.
+
 ## Python
 
 These apply wherever you write Python.
