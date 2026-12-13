@@ -23,6 +23,7 @@ else
 fi
 TARGET_REPOS=(
     readthedocs.org
+    addons
     ext-theme
     readthedocs-ext
     readthedocs-builder
