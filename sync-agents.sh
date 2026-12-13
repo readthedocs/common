@@ -1,6 +1,7 @@
 #!/bin/bash
 #
-# Generate AGENTS.md in allowed RTD sibling repos that already have one,
+# Generate AGENTS.md and sync subagents (agents/*.md, copied to .claude/agents/)
+# in allowed RTD sibling repos that already have an AGENTS.md,
 # then commit and push to main.
 #
 # Each generated AGENTS.md is this repo's AGENTS.md (the shared rules)
@@ -19,6 +20,7 @@ fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SOURCE="$SCRIPT_DIR/AGENTS.md"
+AGENTS_SOURCE="$SCRIPT_DIR/agents"
 if [ -n "${RTDDEV_TMP_PATH:-}" ] && [ -d "$RTDDEV_TMP_PATH" ]; then
     TARGET_ROOT="$RTDDEV_TMP_PATH"
 else
@@ -53,7 +55,16 @@ compose() {
     fi
 }
 
-COMMIT_MSG="Sync AGENTS.md from readthedocs/common"
+# True when the generated AGENTS.md and every subagent from common match the copies in $1.
+# Subagents a repo defines on its own are left alone.
+in_sync() {
+    cmp -s "$2" "$1/AGENTS.md" || return 1
+    for agent in "$AGENTS_SOURCE"/*.md; do
+        cmp -s "$agent" "$1/.claude/agents/$(basename "$agent")" || return 1
+    done
+}
+
+COMMIT_MSG="Sync AGENTS.md and subagents from readthedocs/common"
 
 echo "Source: $SOURCE"
 echo "Target: $TARGET_ROOT"
@@ -99,7 +110,7 @@ for name in "${TARGET_REPOS[@]}"; do
 
     if [ $APPLY -eq 0 ]; then
         compose "$repo" > "$composed"
-        if cmp -s "$composed" "$target_md"; then
+        if in_sync "$repo" "$composed"; then
             echo "   ✓ already up to date"
             continue
         fi
@@ -108,6 +119,14 @@ for name in "${TARGET_REPOS[@]}"; do
         fi
         echo "   would update (diff vs current):"
         diff -u "$target_md" "$composed" | sed 's/^/     /' | head -40 || true
+        for agent in "$AGENTS_SOURCE"/*.md; do
+            target_agent="$repo/.claude/agents/$(basename "$agent")"
+            if [ ! -f "$target_agent" ]; then
+                echo "     would add .claude/agents/$(basename "$agent")"
+            elif ! cmp -s "$agent" "$target_agent"; then
+                echo "     would update .claude/agents/$(basename "$agent")"
+            fi
+        done
         continue
     fi
 
@@ -118,13 +137,15 @@ for name in "${TARGET_REPOS[@]}"; do
     fi
 
     compose "$repo" > "$composed"
-    if cmp -s "$composed" "$target_md"; then
+    if in_sync "$repo" "$composed"; then
         echo "   ✓ already up to date"
         continue
     fi
     cp "$composed" "$target_md"
+    mkdir -p "$repo/.claude/agents"
+    cp "$AGENTS_SOURCE"/*.md "$repo/.claude/agents/"
+    git -C "$repo" add AGENTS.md .claude/agents
 
-    git -C "$repo" add AGENTS.md
     git -C "$repo" commit -m "$COMMIT_MSG"
     git -C "$repo" push origin main
     echo "   ✅ pushed"
