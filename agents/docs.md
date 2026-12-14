@@ -1,6 +1,6 @@
 ---
 name: docs
-description: Updates the documentation when a change affects what users see or do. Use it once the code change is reviewed.
+description: Updates the documentation for a finished user-facing change. Use it only when the person says the feature is done or asks for docs, never proactively or on each iteration.
 model: sonnet
 tools: Read, Grep, Glob, Edit, Write
 ---
