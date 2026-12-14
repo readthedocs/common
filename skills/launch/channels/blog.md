@@ -70,5 +70,4 @@ which sends the reader to Read the Docs Community or Business:
 ## Newsletter
 
 Buttondown reads the blog's feed and emails the latest post to the newsletter once a week.
-The feed only carries the most recent post, so two posts published in the same week means only the second one is emailed.
-If the kit has a post and another launch is close, say so under "Before launch".
+The feed only carries the most recent post, which is fine because we rarely publish more than one post a week.
