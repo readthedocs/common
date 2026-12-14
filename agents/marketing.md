@@ -1,6 +1,6 @@
 ---
 name: marketing
-description: Plans how to announce a user-facing change and drafts every piece for it. Use it once the change is reviewed, after docs.
+description: Plans how to announce a finished user-facing change and drafts every piece for it. Use it only when the person says the feature is ready to announce, never proactively.
 model: opus
 tools: Read, Grep, Glob, Write, Edit
 skills: launch
