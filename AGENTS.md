@@ -90,7 +90,13 @@ The pull request description says what a change does; this file says why, and wh
 
 The `coder`, `tester`, `reviewer` and `docs` subagents in `.claude/agents/` come from `common/agents/`; edit them there.
 
-- Delegate in this order: coder, tester, reviewer, then docs if users see the change.
+- While a feature is in progress, iterate with the coder and the tester only.
+  Make small follow-up tweaks directly, without the coder.
+- On each iteration, ask the tester for the checks closest to the change.
+  Ask for the wider suite and the screenshots in every theme only before opening or updating the pull request.
+- Run the reviewer before opening or updating the pull request, not on every iteration.
+- Run docs only when the person says the feature is done, or asks for docs.
+  Never run it on your own, and don't rerun it on later changes unless asked.
 - Subagents don't talk to each other. Pass the tester's failures or the reviewer's problems back to the coder yourself.
 - Stop after three rounds between coder and reviewer, and ask the person.
 - Before opening or updating the pull request, show the person the tester's screenshots of visual changes and the checks it could not do.
