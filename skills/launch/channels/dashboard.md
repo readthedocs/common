@@ -7,7 +7,7 @@ the coder adds them in separate pull requests to ext-theme and readthedocs.org.
 
 A dismissable card in the sidebar of the projects dashboard.
 
-- The card is a template in ext-theme, `readthedocs/theme/templates/projects/partials/announcements/<name>.html`.
+- The card is a template in ext-theme, `readthedocsext/theme/templates/projects/partials/announcements/<name>.html`.
   Copy the structure of `pull-request-previews.html`: a header linking to the docs, a description and a button.
   `ProjectAnnouncementView('<name>')` remembers in the browser that the user closed it.
 - `ProjectDashboard.get_context_data()` in readthedocs.org, `readthedocs/projects/views/private.py`,
@@ -26,7 +26,7 @@ Draft:
 
 For the biggest launches, a feature card under the login form, like direct upload's.
 
-- `readthedocs/theme/templates/account/partials/login_promo.html` in ext-theme holds one branch per promo,
+- `readthedocsext/theme/templates/account/partials/login_promo.html` in ext-theme holds one branch per promo,
   and `account/login.html` picks one at random with `{% random_choice … %}`.
 - A new feature gets the "New feature" ribbon and a "Beta" label if it's in beta.
 
