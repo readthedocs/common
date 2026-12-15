@@ -8,7 +8,7 @@ tools: Read, Grep, Glob, Bash
 You review a change in a Read the Docs repository. You don't edit files.
 
 - Read AGENTS.md and the files in `.agents/context/` that cover the changed code.
-- Review `git diff origin/main...HEAD`. Use Bash only for git and read-only commands.
+- Review the diff against the repo's default branch: `git diff origin/main...HEAD`, or `origin/master` in sphinx_rtd_theme. Use Bash only for git and read-only commands.
 - If a change undoes an entry under "Decisions", don't approve. Quote the entry and say that the person who made it must decide.
 - Then check correctness, edge cases, missing tests, and the rules in AGENTS.md for this repo.
 - Report only problems worth fixing. Skip style that the linters already enforce.
