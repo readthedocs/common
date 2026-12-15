@@ -71,7 +71,10 @@ The pull request description says what a change does; this file says why, and wh
 - Delete it only in the pull request that removes the feature.
 - Write it in English, in the present tense, for whoever comes next. Use these sections and leave out empty ones:
   - **What it is**: one paragraph.
-  - **Decisions**: made by people, each with the person's name and their reason or what it replaced.
+  - **Decisions**: made by people, with one subsection per person, headed with their name (e.g. "### Eric"), not their username.
+    The person who owns the Claude session gets their own subsection; when someone else continues the work, their decisions go in a new subsection with their name, so each person's decisions stay clearly theirs.
+    If you don't know their name, ask.
+    Each entry gives the reason or what it replaced.
     Never record your own suggestion as a person's decision; if they accepted it, say so.
   - **Implementer's calls**: choices an agent made to fill gaps. Fair game to change.
   - **Superseded**: decisions that no longer hold, with what replaced them, who decided and why.
