@@ -1,14 +1,11 @@
 # AI Instructions for Read the Docs
 
-This file lives in the `common` repo,
-and `sync-agents.sh` copies it to each production repo.
-Agents don't work with symlinks or submodules,
-so this is best for now. Edit it in `common`, never in the copies.
-
-The sections up to "Repositories" apply to every repo.
-After them, each section says which repos it applies to.
-Read the shared sections and the ones for the repo you are working in.
-A repo with no section of its own follows only the shared sections.
+This file has two parts, split by the `BEGIN REPO-SPECIFIC RULES` marker.
+Everything above the marker is shared by every Read the Docs repo:
+it lives in the `common` repo, and `sync-agents.sh` copies it to the others.
+Agents don't work with symlinks or submodules, so this is best for now.
+Everything below the marker applies only to the repo you are in, and is edited there.
+When the two conflict, the repo's own rules win.
 
 ## Team interaction
 
@@ -60,19 +57,12 @@ It supports multiple documentation tools (Sphinx, MkDocs, etc.) and automaticall
 - Focus on user benefit, not abstract positioning.
 - Don't repeat facts within a section; use standard terminology (e.g. "files changed", "pull request").
 
-# Repositories
+## Python
 
-## Python repositories
-
-Applies to readthedocs.org, readthedocs-corporate, readthedocs-ext, readthedocs-builder, and the Python code in ext-theme.
-
-### Python
+These apply wherever you write Python.
 
 - The target runtime is **Python 3.14**; use syntax and standard-library features available through 3.14.
 - Multiple exception types need no parentheses (PEP 758): `except ValueError, TypeError:` is valid 3.14 syntax and catches both types — don't flag it as a Python 2 relic or a syntax error. Binding an exception still requires `as`.
-
-### Package Management
-
 - Always use `uv` for Python package management and virtual environment operations
 - Use `uv pip install` instead of `pip install`
 - Use `uv run` to execute Python scripts in the virtual environment
@@ -84,7 +74,6 @@ Applies to readthedocs.org, readthedocs-corporate, readthedocs-ext, readthedocs-
   Don't copy that style into new tests.
 - Keep `self.assert*` only for helpers with no plain-`assert` equivalent,
   like `assertRedirects`, `assertContains`, `assertNumQueries`, or our own helpers such as `assertWizardFailure`.
-- Keep the test DB warm with `pytest --reuse-db` to speed up runs.
 
 ### Logging
 
@@ -94,106 +83,11 @@ Applies to readthedocs.org, readthedocs-corporate, readthedocs-ext, readthedocs-
 - Don't use bare keys like `project=`, `build=`, or `username=`
 - Bind repeated context once with `log.bind(...)` instead of passing it to every call
 
-## Django repositories
+<!-- BEGIN REPO-SPECIFIC RULES: everything above is synced from readthedocs/common; edit below in this repo -->
 
-Applies to readthedocs.org, readthedocs-corporate, readthedocs-ext, and ext-theme, which is a Django app.
+# common
 
-**Technology Stack:**
+Shared configuration for the other Read the Docs repos: the shared part of `AGENTS.md`, pre-commit, Vale and Docker files.
 
-- Python 3.14
-- Django web framework
-- Docker and Docker Compose for development
-- PostgreSQL database
-- Elasticsearch for search
-- Redis for caching and Celery for background tasks
-
-Most templates, CSS and JavaScript are in ext-theme (https://github.com/readthedocs/ext-theme/); see its section below.
-
-### Migration validation
-
-Always run `tox -e migrations` after adding or modifying migration files. This runs
-`manage.py makemigrations --check --dry-run` and catches missing or inconsistent migrations
-before they cause `IntegrityError` failures at deploy time.
-
-## readthedocs.org
-
-### Running tests locally
-
-Tests do **not** require Docker — they run via `tox` with SQLite and `readthedocs.settings.test`.
-Docker Compose is only for the development server.
-
-```bash
-# Validate migrations (run after any migration change)
-tox -e migrations
-
-# Run linting and formatting checks
-tox -e pre-commit
-
-# Run the main test suite (search, proxito, and embed_api tests are excluded by default)
-tox -e py314 -- --nomigrations
-
-# Run tests matching a keyword (faster) — use -k because --pyargs readthedocs is hardcoded
-tox -e py314 -- -k "<keyword>" --reuse-db --nomigrations
-
-# Run only search tests (requires Elasticsearch sidecar in CI, skip locally unless available)
-tox -e search
-```
-
-## ext-theme
-
-The dashboard's templates, CSS and JavaScript.
-
-- Fomantic UI is the design system. Use an existing variation before adding CSS, and never use inline styles or `!important`.
-- Name custom CSS as a variation on the Fomantic element it extends, like `.ui.invertable.image` or `.ui.labeled.image`, and keep it in that element's `.overrides` file in the theme.
-- Take colors from the theme variables (`@primaryColor`, `@secondaryColor`), not hex values or named colors.
-- In templates, use Django comments and named blocks, load tags explicitly, and wrap user-facing strings in `{% trans %}`.
-- Rebuild and commit the theme's static assets after changing styles or JavaScript.
-- Run the JavaScript tests with `npm test`, and build the assets with `npm run build`.
-
-## readthedocs-builder
-
-A standalone Python runner that builds documentation without Django: `builder/` runs the build, `worker/` is the Celery task.
-The Django sections above do not apply.
-
-- Run the tests with `tox -e builder` and `tox -e worker`, and the checks with `tox -e pre-commit`.
-
-## addons
-
-The JavaScript client injected into every documentation page: the flyout, search, notifications, visual diff and the rest.
-The Python and Django sections above do not apply.
-
-- Plain JavaScript (ES modules) and [Lit](https://lit.dev/) web components, one custom element per addon in `src/`.
-- Built with webpack into `dist/`, which is committed.
-- Tested in a real browser with `@web/test-runner` and `@open-wc/testing` (`tests/*.test.html` and `tests/*.test.js`).
-- Node.js 24 or newer: `package.json` sets `engines` and `.npmrc` sets `engine-strict`.
-- The data the client uses comes from the Addons API in `readthedocs.org` (`/_/addons/`).
-  In development it comes from the mocks in `public/_/`.
-
-### Development
-
-```bash
-npm ci                              # install dependencies
-npm run dev                         # dev server at http://localhost:8000/
-npm test                            # run the test suite once
-npm run lint                        # prettier --check
-npx webpack --mode=production       # rebuild dist/ after any source change
-```
-
-- Rebuild and commit `dist/` after every change in `src/`. When merging `main`,
-  take either side of `dist/` and rebuild.
-- Passing tests do not prove the UI looks right. Check visual changes in a browser
-  with `npm run dev`, in both light and dark themes, and on a narrow viewport.
-
-### Web components
-
-- Don't use CSS classes on custom elements; they conflict with the host page's styles.
-  Select on attributes instead, like `:host[position="inline"]`.
-- Don't use `data-` prefixed attributes on custom elements, for example `<readthedocs-flyout position="inline">`.
-- Don't name a custom attribute `align`: browsers map it to `text-align`.
-- Declare an element's colours on `:host`, not `:root`, so themes reach them.
-
-### Testing
-
-- Write assertions with `expect(...)` from `@open-wc/testing`, one behaviour per test.
-- Test files run concurrently on one origin and share `localStorage` and cookies: only remove your own keys.
-- `requestAnimationFrame` does not fire in a background tab, which is where CI runs; use a timeout in tests.
+- After changing the shared part of `AGENTS.md`, run `./sync-agents.sh` to preview the update in each sibling checkout,
+  then `./sync-agents.sh --apply` once the change is merged.
