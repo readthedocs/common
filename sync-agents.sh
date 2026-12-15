@@ -1,6 +1,7 @@
 #!/bin/bash
 #
 # Generate AGENTS.md and sync subagents (agents/*.md, copied to .claude/agents/)
+# and skills (skills/<name>/, copied to .claude/skills/<name>/)
 # in allowed RTD sibling repos that already have an AGENTS.md,
 # then commit and push to each repo's default branch.
 #
@@ -21,6 +22,7 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SOURCE="$SCRIPT_DIR/AGENTS.md"
 AGENTS_SOURCE="$SCRIPT_DIR/agents"
+SKILLS_SOURCE="$SCRIPT_DIR/skills"
 if [ -n "${RTDDEV_TMP_PATH:-}" ] && [ -d "$RTDDEV_TMP_PATH" ]; then
     TARGET_ROOT="$RTDDEV_TMP_PATH"
 else
@@ -54,7 +56,7 @@ fi
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-COMMIT_MSG="Sync AGENTS.md and subagents from readthedocs/common"
+COMMIT_MSG="Sync AGENTS.md, subagents and skills from readthedocs/common"
 
 # Print the shared rules, then the AGENTS.local.md on branch $2 of repo $1, if it has one.
 compose() {
@@ -65,14 +67,30 @@ compose() {
     fi
 }
 
-# True when the generated AGENTS.md ($3) and every subagent from common match
-# the copies on branch $2 of repo $1, whatever branch is checked out.
-# Subagents a repo defines on its own are left alone.
+# True when skill directory $3 from common matches .claude/skills/<name>/
+# on branch $2 of repo $1, with no extra files there.
+skill_in_sync() {
+    local name rel files
+    name="$(basename "$3")"
+    files="$(cd "$3" && find . -type f | sed 's|^\./||' | sort)"
+    [ "$files" = "$(git -C "$1" ls-tree -r --name-only "$2" -- ".claude/skills/$name/" 2>/dev/null \
+        | sed "s|^\.claude/skills/$name/||" | sort)" ] || return 1
+    while IFS= read -r rel; do
+        git -C "$1" show "$2:.claude/skills/$name/$rel" | cmp -s "$3/$rel" - || return 1
+    done <<< "$files"
+}
+
+# True when the generated AGENTS.md ($3) and every subagent and skill from common
+# match the copies on branch $2 of repo $1, whatever branch is checked out.
+# Subagents and skills a repo defines on its own are left alone.
 in_sync() {
     git -C "$1" show "$2:AGENTS.md" 2>/dev/null | cmp -s "$3" - || return 1
     for agent in "$AGENTS_SOURCE"/*.md; do
         git -C "$1" show "$2:.claude/agents/$(basename "$agent")" 2>/dev/null \
             | cmp -s "$agent" - || return 1
+    done
+    for skill in "$SKILLS_SOURCE"/*/; do
+        skill_in_sync "$1" "$2" "${skill%/}" || return 1
     done
 }
 
@@ -150,6 +168,13 @@ for name in "${TARGET_REPOS[@]}"; do
                 echo "     would update .claude/agents/$(basename "$agent")"
             fi
         done
+        for skill in "$SKILLS_SOURCE"/*/; do
+            if ! git -C "$repo" cat-file -e "$remote:.claude/skills/$(basename "$skill")" 2>/dev/null; then
+                echo "     would add .claude/skills/$(basename "$skill")/"
+            elif ! skill_in_sync "$repo" "$remote" "${skill%/}"; then
+                echo "     would update .claude/skills/$(basename "$skill")/"
+            fi
+        done
         continue
     fi
 
@@ -168,9 +193,16 @@ for name in "${TARGET_REPOS[@]}"; do
     cp "$composed" "$target_md"
     mkdir -p "$repo/.claude/agents"
     cp "$AGENTS_SOURCE"/*.md "$repo/.claude/agents/"
-    git -C "$repo" add AGENTS.md .claude/agents
+    # Replace each shared skill as a whole, so files removed in common go away too.
+    for skill in "$SKILLS_SOURCE"/*/; do
+        target_skill="$repo/.claude/skills/$(basename "$skill")"
+        rm -rf "$target_skill"
+        mkdir -p "$(dirname "$target_skill")"
+        cp -R "$skill" "$target_skill"
+    done
+    git -C "$repo" add -A AGENTS.md .claude/agents .claude/skills
 
-    if git -C "$repo" diff --cached --quiet -- AGENTS.md .claude/agents; then
+    if git -C "$repo" diff --cached --quiet -- AGENTS.md .claude/agents .claude/skills; then
         echo "   ✓ no change after update"
         continue
     fi
