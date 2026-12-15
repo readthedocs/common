@@ -1,12 +1,10 @@
 #!/bin/bash
 #
-# Sync the shared part of this repo's AGENTS.md to allowed RTD sibling repos
-# that already have one, then commit and push to main.
+# Generate AGENTS.md in allowed RTD sibling repos that already have one,
+# then commit and push to main.
 #
-# AGENTS.md is split by the "BEGIN REPO-SPECIFIC RULES" marker. Everything up
-# to and including the marker comes from this repo; everything below it is the
-# target repo's own and is kept as is. A target without the marker gets the
-# shared part followed by the marker.
+# Each generated AGENTS.md is this repo's AGENTS.md (the shared rules)
+# followed by the target repo's AGENTS.local.md (its own rules), if it has one.
 #
 # Usage:
 #   ./sync-agents.sh             # dry run - show what would change
@@ -36,26 +34,23 @@ TARGET_REPOS=(
     readthedocs-corporate
     readthedocs-corporate-ops
 )
-MARKER="<!-- BEGIN REPO-SPECIFIC RULES"
 
 if [ ! -f "$SOURCE" ]; then
     echo "❌ Source not found: $SOURCE"
     exit 1
 fi
 
-if ! grep -q "^$MARKER" "$SOURCE"; then
-    echo "❌ Source has no '$MARKER' line: $SOURCE"
-    exit 1
-fi
-
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-# Print the source up to and including the marker, then the target below it.
+# Print the shared rules, then the repo's own rules if it has any.
 compose() {
-    local target_md="$1"
-    awk -v marker="$MARKER" '{ print } index($0, marker) == 1 { exit }' "$SOURCE"
-    awk -v marker="$MARKER" 'found { print } index($0, marker) == 1 { found = 1 }' "$target_md"
+    local local_md="$1/AGENTS.local.md"
+    cat "$SOURCE"
+    if [ -f "$local_md" ]; then
+        echo
+        cat "$local_md"
+    fi
 }
 
 COMMIT_MSG="Sync AGENTS.md from readthedocs/common"
@@ -103,26 +98,26 @@ for name in "${TARGET_REPOS[@]}"; do
     fi
 
     if [ $APPLY -eq 0 ]; then
-        compose "$target_md" > "$composed"
+        compose "$repo" > "$composed"
         if cmp -s "$composed" "$target_md"; then
             echo "   ✓ already up to date"
             continue
         fi
-        if ! grep -q "^$MARKER" "$target_md"; then
-            echo "   no marker yet: the whole file would be replaced by the shared part"
+        if [ ! -f "$repo/AGENTS.local.md" ]; then
+            echo "   no AGENTS.local.md: only the shared rules"
         fi
         echo "   would update (diff vs current):"
         diff -u "$target_md" "$composed" | sed 's/^/     /' | head -40 || true
         continue
     fi
 
-    # Pull latest main first, so the repo's own rules are current
+    # Pull latest main first, so AGENTS.local.md is current
     if ! git -C "$repo" pull --ff-only origin main; then
         echo "   ❌ pull failed, skipping"
         continue
     fi
 
-    compose "$target_md" > "$composed"
+    compose "$repo" > "$composed"
     if cmp -s "$composed" "$target_md"; then
         echo "   ✓ already up to date"
         continue
