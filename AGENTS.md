@@ -50,6 +50,11 @@ It supports multiple documentation tools (Sphinx, MkDocs, etc.) and automaticall
 - Follow the style guide at https://github.com/readthedocs/readthedocs.org/blob/main/docs/dev/style-guide.rst.
 - Always use the marketing name used in the public-facing docs, and not the internal code names referenced in code.
 - The `user` directory is public docs, and `dev` is dev-focused. Most of what we do is focus on the user-facing docs.
+- Touch the developer docs only when the change affects how people work on the code.
+- Update a feature's docs only when the person says the feature is done, or asks for docs.
+  Don't do it on your own, and don't redo it on later changes unless asked.
+- Start from the "What it is" and "Known gaps" sections of the feature's file in `.agents/context/`.
+- Tell the person about any user-facing behaviour you found no docs for.
 
 ## Website copy
 
@@ -85,6 +90,23 @@ The pull request description says what a change does; this file says why, and wh
   - **How to check**: commands and manual checks.
 - A change that undoes an entry under "Decisions" waits for the person who made it.
   Ask them; don't decide for them.
+
+## Subagents
+
+The `tester` and `reviewer` subagents in `.claude/agents/` come from `common/agents/`; edit them there.
+
+- Implement the change yourself, and run the linters and the tests closest to it as you go.
+  Don't hand the implementation to a subagent: it starts without your context.
+- Don't run the wider test suite yourself. CircleCI runs it on every push.
+  After pushing, check the status of the commit's checks on GitHub and wait for them to finish.
+  If one fails, read the log of the failing job, fix it and push again.
+  Don't say the work is done while a check is failing or still running.
+- Run the tester before opening or updating a pull request that changes how something looks.
+  It takes the screenshots in every theme; it doesn't run tests.
+- Run the reviewer before opening or updating the pull request, not on every iteration.
+- Subagents don't talk to each other. Fix what they report yourself.
+- Stop after three rounds with the reviewer, and ask the person.
+- Before opening or updating the pull request, show the person the tester's screenshots of visual changes and the checks it could not do.
 
 ## Python
 
