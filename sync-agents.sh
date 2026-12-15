@@ -1,6 +1,7 @@
 #!/bin/bash
 #
 # Generate AGENTS.md and sync subagents (agents/*.md, copied to .claude/agents/)
+# and skills (skills/<name>/, copied to .claude/skills/<name>/)
 # in allowed RTD sibling repos that already have an AGENTS.md,
 # then commit and push to each repo's default branch.
 #
@@ -21,6 +22,7 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SOURCE="$SCRIPT_DIR/AGENTS.md"
 AGENTS_SOURCE="$SCRIPT_DIR/agents"
+SKILLS_SOURCE="$SCRIPT_DIR/skills"
 if [ -n "${RTDDEV_TMP_PATH:-}" ] && [ -d "$RTDDEV_TMP_PATH" ]; then
     TARGET_ROOT="$RTDDEV_TMP_PATH"
 else
@@ -36,6 +38,7 @@ TARGET_REPOS=(
     readthedocs-corporate
     readthedocs-corporate-ops
     sphinx_rtd_theme
+    website
 )
 
 # Repos whose default branch isn't main.
@@ -54,7 +57,7 @@ fi
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-COMMIT_MSG="Sync AGENTS.md and subagents from readthedocs/common"
+COMMIT_MSG="Sync AGENTS.md, subagents and skills from readthedocs/common"
 
 # Print the shared rules, then the AGENTS.local.md on branch $2 of repo $1, if it has one.
 compose() {
@@ -65,15 +68,26 @@ compose() {
     fi
 }
 
-# True when the generated AGENTS.md ($3) and every subagent from common match
-# the copies on branch $2 of repo $1, whatever branch is checked out.
-# Subagents a repo defines on its own are left alone.
+# Print each file to sync as "<source path> <path in the target repo>".
+synced_files() {
+    for agent in "$AGENTS_SOURCE"/*.md; do
+        echo "$agent .claude/agents/$(basename "$agent")"
+    done
+    if [ -d "$SKILLS_SOURCE" ]; then
+        (cd "$SKILLS_SOURCE" && find . -type f -not -path "*/__pycache__/*" | sort) | while read -r file; do
+            echo "$SKILLS_SOURCE/${file#./} .claude/skills/${file#./}"
+        done
+    fi
+}
+
+# True when the generated AGENTS.md ($3) and every subagent and skill file from
+# common match the copies on branch $2 of repo $1, whatever branch is checked out.
+# Subagents and skills a repo defines on its own are left alone.
 in_sync() {
     git -C "$1" show "$2:AGENTS.md" 2>/dev/null | cmp -s "$3" - || return 1
-    for agent in "$AGENTS_SOURCE"/*.md; do
-        git -C "$1" show "$2:.claude/agents/$(basename "$agent")" 2>/dev/null \
-            | cmp -s "$agent" - || return 1
-    done
+    while read -r src dest; do
+        git -C "$1" show "$2:$dest" 2>/dev/null | cmp -s "$src" - || return 1
+    done < <(synced_files)
 }
 
 echo "Source: $SOURCE"
@@ -142,14 +156,13 @@ for name in "${TARGET_REPOS[@]}"; do
         echo "   would update (diff vs current):"
         diff -u --label "$base:AGENTS.md" --label "generated:AGENTS.md" \
             <(git -C "$repo" show "$remote:AGENTS.md") "$composed" | sed 's/^/     /' | head -40 || true
-        for agent in "$AGENTS_SOURCE"/*.md; do
-            target_agent="$remote:.claude/agents/$(basename "$agent")"
-            if ! git -C "$repo" cat-file -e "$target_agent" 2>/dev/null; then
-                echo "     would add .claude/agents/$(basename "$agent")"
-            elif ! git -C "$repo" show "$target_agent" | cmp -s "$agent" -; then
-                echo "     would update .claude/agents/$(basename "$agent")"
+        while read -r src dest; do
+            if ! git -C "$repo" cat-file -e "$remote:$dest" 2>/dev/null; then
+                echo "     would add $dest"
+            elif ! git -C "$repo" show "$remote:$dest" | cmp -s "$src" -; then
+                echo "     would update $dest"
             fi
-        done
+        done < <(synced_files)
         continue
     fi
 
@@ -166,11 +179,14 @@ for name in "${TARGET_REPOS[@]}"; do
     fi
 
     cp "$composed" "$target_md"
-    mkdir -p "$repo/.claude/agents"
-    cp "$AGENTS_SOURCE"/*.md "$repo/.claude/agents/"
-    git -C "$repo" add AGENTS.md .claude/agents
+    while read -r src dest; do
+        mkdir -p "$(dirname "$repo/$dest")"
+        cp "$src" "$repo/$dest"
+        git -C "$repo" add "$dest"
+    done < <(synced_files)
+    git -C "$repo" add AGENTS.md
 
-    if git -C "$repo" diff --cached --quiet -- AGENTS.md .claude/agents; then
+    if git -C "$repo" diff --cached --quiet -- AGENTS.md .claude/agents .claude/skills; then
         echo "   ✓ no change after update"
         continue
     fi

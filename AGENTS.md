@@ -44,6 +44,8 @@ It supports multiple documentation tools (Sphinx, MkDocs, etc.) and automaticall
 - Don't restate _what_ changed — no "Changes" section, changelog, file lists, or per-change bullets — since the diff already shows that.
 - Decide, don't ask: state the choice made and why in a clause, not as an open question to the reviewer.
 - Don't include a test plan unless the change can't be verified from the diff.
+- When the pull request changes how something looks, publish before/after screenshots on it with the `pr-screenshots` skill and link them after the summary.
+  Never commit screenshots to the branch.
 
 ## Docs
 
@@ -88,7 +90,7 @@ The pull request description says what a change does; this file says why, and wh
 
 ## Subagents
 
-The `coder`, `tester`, `reviewer` and `docs` subagents in `.claude/agents/` come from `common/agents/`; edit them there.
+The `coder`, `tester`, `reviewer` and `docs` subagents in `.claude/agents/` come from `common/agents/`, and the skills in `.claude/skills/` from `common/skills/`; edit them there.
 
 - While a feature is in progress, iterate with the coder and the tester only.
   Make small follow-up tweaks directly, without the coder.
@@ -100,6 +102,7 @@ The `coder`, `tester`, `reviewer` and `docs` subagents in `.claude/agents/` come
 - Subagents don't talk to each other. Pass the tester's failures or the reviewer's problems back to the coder yourself.
 - Stop after three rounds between coder and reviewer, and ask the person.
 - Before opening or updating the pull request, show the person the tester's screenshots of visual changes and the checks it could not do.
+  Then publish the before/after pairs with the `pr-screenshots` skill.
 
 ## Python
 

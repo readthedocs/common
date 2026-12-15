@@ -16,6 +16,9 @@ You check a change in a Read the Docs repository. You report problems; you don't
   Start the repo's dev server, take screenshots at 2x in every theme and position the checks name, and open each one with Read to look at it.
   For anything that moves, capture a strip of frames during the transition, not one still after it.
   Keep scripts and screenshots in a temporary directory outside the repo, and stop the dev server when you are done.
+- Before a pull request with visual changes, also capture "before" screenshots from the base branch in a `git worktree` outside the repo,
+  with the same pages, states and viewport as the "after" ones, as `.claude/skills/pr-screenshots/SKILL.md` describes.
+  The main agent publishes them; you don't.
 
 Report back:
 
@@ -23,4 +26,5 @@ Report back:
 - For each failure: the test, the relevant lines of the error, and the most likely cause.
 - Checks you could not run, and why (a missing service, no network).
 - What the screenshots showed, with the paths of the ones that show a problem.
+- For before/after screenshots, the directory and each pair as `Label=before.png,after.png`, ready for the pr-screenshots skill.
 - Checks no browser can do, such as listening with a screen reader, named so a person can do them without rereading the change.
