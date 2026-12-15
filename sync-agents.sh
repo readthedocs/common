@@ -1,7 +1,10 @@
 #!/bin/bash
 #
-# Sync this repo's AGENTS.md to allowed RTD sibling repos that already have one,
+# Generate AGENTS.md in allowed RTD sibling repos that already have one,
 # then commit and push to main.
+#
+# Each generated AGENTS.md is this repo's AGENTS.md (the shared rules)
+# followed by the target repo's AGENTS.local.md (its own rules), if it has one.
 #
 # Usage:
 #   ./sync-agents.sh             # dry run - show what would change
@@ -23,6 +26,7 @@ else
 fi
 TARGET_REPOS=(
     readthedocs.org
+    addons
     ext-theme
     readthedocs-ext
     readthedocs-builder
@@ -36,6 +40,19 @@ if [ ! -f "$SOURCE" ]; then
     exit 1
 fi
 
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+
+# Print the shared rules, then the repo's own rules if it has any.
+compose() {
+    local local_md="$1/AGENTS.local.md"
+    cat "$SOURCE"
+    if [ -f "$local_md" ]; then
+        echo
+        cat "$local_md"
+    fi
+}
+
 COMMIT_MSG="Sync AGENTS.md from readthedocs/common"
 
 echo "Source: $SOURCE"
@@ -46,6 +63,7 @@ echo
 for name in "${TARGET_REPOS[@]}"; do
     repo="$TARGET_ROOT/$name"
     target_md="$repo/AGENTS.md"
+    composed="$WORK/$name.md"
 
     # Must be a git repo
     if [ ! -d "$repo/.git" ]; then
@@ -79,30 +97,32 @@ for name in "${TARGET_REPOS[@]}"; do
         fi
     fi
 
-    # Identical? nothing to do
-    if cmp -s "$SOURCE" "$target_md"; then
-        echo "   ✓ already up to date"
-        continue
-    fi
-
     if [ $APPLY -eq 0 ]; then
-        echo "   would update (diff vs source):"
-        diff -u "$target_md" "$SOURCE" | sed 's/^/     /' | head -40 || true
+        compose "$repo" > "$composed"
+        if cmp -s "$composed" "$target_md"; then
+            echo "   ✓ already up to date"
+            continue
+        fi
+        if [ ! -f "$repo/AGENTS.local.md" ]; then
+            echo "   no AGENTS.local.md: only the shared rules"
+        fi
+        echo "   would update (diff vs current):"
+        diff -u "$target_md" "$composed" | sed 's/^/     /' | head -40 || true
         continue
     fi
 
-    # Pull latest main first
+    # Pull latest main first, so AGENTS.local.md is current
     if ! git -C "$repo" pull --ff-only origin main; then
         echo "   ❌ pull failed, skipping"
         continue
     fi
 
-    cp "$SOURCE" "$target_md"
-
-    if git -C "$repo" diff --quiet -- AGENTS.md; then
-        echo "   ✓ no change after pull"
+    compose "$repo" > "$composed"
+    if cmp -s "$composed" "$target_md"; then
+        echo "   ✓ already up to date"
         continue
     fi
+    cp "$composed" "$target_md"
 
     git -C "$repo" add AGENTS.md
     git -C "$repo" commit -m "$COMMIT_MSG"
