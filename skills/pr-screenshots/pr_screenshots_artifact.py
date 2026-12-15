@@ -76,6 +76,7 @@ img{max-width:100%;height:auto;display:block;border:1px solid var(--border);bord
 .md:checked~.pair{display:block;position:relative;width:fit-content;max-width:100%}
 .md:checked~.pair figcaption{display:none}
 .md:checked~.pair .fb{position:absolute;top:0;left:0;bottom:0;width:50%;overflow:hidden;z-index:1;border-right:2px solid var(--accent)}
+.md:checked~.pair .fb .thumb{height:100%}
 .md:checked~.pair .fb img{height:100%;width:auto;max-width:none;border-right:0;border-radius:6px 0 0 6px}
 .md:checked~.pair .strips{display:flex;position:absolute;inset:0;z-index:2;cursor:ew-resize}
 .md:checked~.pair .strips i{flex:1}
