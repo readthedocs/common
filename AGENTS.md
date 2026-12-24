@@ -44,6 +44,9 @@ It supports multiple documentation tools (Sphinx, MkDocs, etc.) and automaticall
 - Don't restate _what_ changed — no "Changes" section, changelog, file lists, or per-change bullets — since the diff already shows that.
 - Decide, don't ask: state the choice made and why in a clause, not as an open question to the reviewer.
 - Don't include a test plan unless the change can't be verified from the diff.
+- When a change alters production behavior, end the write-up with one line on how to confirm it after deploy:
+  a log message to search for, a request or task count that should move, or an error that should stop.
+  Leave it out for docs, tests and refactors.
 
 ## Docs
 
@@ -111,3 +114,4 @@ These apply wherever you write Python.
 - Use `_id`, not `_pk`: `invitation_id=invitation.pk`
 - Don't use bare keys like `project=`, `build=`, or `username=`
 - Bind repeated context once with `log.bind(...)` instead of passing it to every call
+- When a change would leave no trace in production, log one line where it acts, so a deploy can be checked in the logs
